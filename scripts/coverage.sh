@@ -31,7 +31,6 @@ $(echo "${SCRIPT_DESCRIPTION}" | fold -sw 80)
 $(section "general")
   $(key "license")      ${SCRIPT_LICENSE}
   $(key "last update")  ${SCRIPT_LAST_UPDATE}
-  $(key "note")         ${SCRIPT_NOTE}
 
 $(section "options")
   $(option "-h" "--help")     print help message and exit
@@ -158,42 +157,46 @@ while true; do
     esac
 done
 
-info "creating temporary directory"
-TMP_DIR="$(mktemp -d)"
-info "temporary directory \"${TMP_DIR}\" created"
+main() {
+    info "creating temporary directory"
+    TMP_DIR="$(mktemp -d)"
+    info "temporary directory \"${TMP_DIR}\" created"
 
-RESULTS_DIR="${TMP_DIR}/results"
-REPORT_DIR="${TMP_DIR}/report"
+    RESULTS_DIR="${TMP_DIR}/results"
+    REPORT_DIR="${TMP_DIR}/report"
 
-info "creating directories \"${RESULTS_DIR}\" and \"${REPORT_DIR}\""
-mkdir -p "${RESULTS_DIR}" "${REPORT_DIR}"
-info "directories \"${RESULTS_DIR}\" and \"${REPORT_DIR}\" created"
+    info "creating directories \"${RESULTS_DIR}\" and \"${REPORT_DIR}\""
+    mkdir -p "${RESULTS_DIR}" "${REPORT_DIR}"
+    info "directories \"${RESULTS_DIR}\" and \"${REPORT_DIR}\" created"
 
-pushd "${ROOT_DIR}"
-{
-    info "running tests"
-    dotnet test \
-        --collect "XPlat Code Coverage" \
-        --results-directory "${RESULTS_DIR}"
-    info "tests run finished"
+    pushd "${ROOT_DIR}"
+    {
+        info "running tests"
+        dotnet test \
+            --collect "XPlat Code Coverage" \
+            --results-directory "${RESULTS_DIR}"
+        info "tests run finished"
 
-    info "generating report"
-    reportgenerator \
-        -reports:"${RESULTS_DIR}/*/*.xml" \
-        -targetdir:"${REPORT_DIR}" \
-        -reporttypes:Html
-    info "report generated"
+        info "generating report"
+        reportgenerator \
+            -reports:"${RESULTS_DIR}/*/*.xml" \
+            -targetdir:"${REPORT_DIR}" \
+            -reporttypes:Html
+        info "report generated"
+    }
+    popd
+
+    pushd "${REPORT_DIR}"
+    {
+        info "running the server. access on http://localhost:${OPTION_PORT}"
+        python3 -m http.server "${OPTION_PORT}"
+        info "server stopped"
+    }
+    popd
+
+    info "removing temporary directory \"${TMP_DIR}\""
+    rm -r "${TMP_DIR}"
+    info "temporary directory \"${TMP_DIR}\" removed"
 }
-popd
 
-pushd "${REPORT_DIR}"
-{
-    info "running the server. access on http://localhost:${OPTION_PORT}"
-    python3 -m http.server "${OPTION_PORT}"
-    info "server stopped"
-}
-popd
-
-info "removing temporary directory \"${TMP_DIR}\""
-rm -r "${TMP_DIR}"
-info "temporary directory \"${TMP_DIR}\" removed"
+main
